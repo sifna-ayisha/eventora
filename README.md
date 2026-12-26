@@ -1,4 +1,4 @@
-# MakeMyPass
+# Eventora
 
 Multi-tenant event operations and digital pass platform. This repository provides an MVP foundation: a Next.js admin interface, Express REST API, shared Zod contracts, and tenant-scoped MongoDB patterns.
 
