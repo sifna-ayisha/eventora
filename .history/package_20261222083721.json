@@ -1,0 +1,15 @@
+{
+  "name": "makemypass-platform",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "npm run dev --workspace @makemypass/web",
+    "dev:web": "npm run dev --workspace @makemypass/web",
+    "dev:api": "npm run dev --workspace @makemypass/api",
+    "build": "npm run build --workspace @makemypass/shared && npm run build --workspace @makemypass/api && npm run build --workspace @makemypass/web",
+    "lint": "npm run lint --workspace @makemypass/web",
+    "typecheck": "npm run typecheck --workspace @makemypass/shared && npm run typecheck --workspace @makemypass/api && npm run typecheck --workspace @makemypass/web"
+  },
+  "engines": { "node": ">=20.9.0" }
+}

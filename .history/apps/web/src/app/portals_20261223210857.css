@@ -1,0 +1,438 @@
+.portal-auth {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 15% 15%, #e8e1ff, transparent 32%),
+    linear-gradient(135deg, #f8f7fc, #fff);
+}
+.portal-auth-organizer {
+  background:
+    radial-gradient(circle at 85% 12%, #dce9ff, transparent 30%),
+    linear-gradient(135deg, #f7f9fd, #fff);
+}
+.portal-auth-admin {
+  background:
+    radial-gradient(circle at 80% 10%, #ddd3ff, transparent 28%),
+    linear-gradient(145deg, #201a38, #31284e);
+}
+.portal-auth-admin .portal-auth-card {
+  background: #fff;
+}
+.portal-auth-card {
+  width: min(420px, 100%);
+  padding: 32px;
+  border: 1px solid #eae7ef;
+  border-radius: 16px;
+  background: #ffffffd9;
+  box-shadow: 0 20px 70px #22183e1a;
+}
+.portal-brand,
+.role-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #292735;
+  text-decoration: none;
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.6px;
+}
+.portal-brand > span,
+.role-brand > span {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #8062ed;
+  color: #fff;
+}
+.portal-auth-icon {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  margin-top: 30px;
+  border-radius: 13px;
+  background: #f0ecff;
+  color: #7557dc;
+}
+.portal-auth-admin .portal-auth-icon {
+  background: #29213f;
+  color: #d4caff;
+}
+.portal-kicker {
+  font-size: 8px !important;
+  letter-spacing: 1.2px;
+  font-weight: 800;
+  color: #807a91 !important;
+  margin: 20px 0 7px !important;
+}
+.portal-auth-card h1 {
+  font-size: 27px;
+  letter-spacing: -0.8px;
+  margin: 0 0 7px;
+}
+.portal-auth-card > p:not(.portal-kicker) {
+  font-size: 10.5px;
+  line-height: 1.65;
+  color: #8e8b99;
+  margin: 0 0 22px;
+}
+.portal-auth-card form {
+  display: grid;
+  gap: 12px;
+}
+.portal-auth-card label {
+  display: grid;
+  gap: 7px;
+  font-size: 9.5px;
+  font-weight: 650;
+  color: #575463;
+}
+.portal-auth-card input {
+  height: 39px;
+  border: 1px solid #e7e4ec;
+  border-radius: 8px;
+  padding: 0 11px;
+  font-size: 10.5px;
+  outline: 0;
+}
+.portal-auth-card input:focus {
+  border-color: #9881ed;
+  box-shadow: 0 0 0 3px #8062ed14;
+}
+.portal-auth-card form button {
+  height: 40px;
+  margin-top: 3px;
+  border: 0;
+  border-radius: 8px;
+  background: #8062ed;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 10px;
+  font-weight: 700;
+  box-shadow: 0 5px 14px #8062ed2b;
+}
+.portal-auth-card form button:disabled {
+  opacity: 0.6;
+}
+.portal-error {
+  padding: 9px;
+  border-radius: 7px;
+  background: #fff0f0;
+  color: #ad5359;
+  font-size: 9px;
+}
+.portal-auth-link,
+.portal-auth-links {
+  display: flex;
+  justify-content: center;
+  margin-top: 15px;
+  color: #8062ed;
+  text-decoration: none;
+  font-size: 9px;
+}
+.portal-auth-links {
+  justify-content: space-between;
+}
+.portal-auth-links a {
+  color: #8062ed;
+  text-decoration: none;
+}
+.role-shell {
+  min-height: 100vh;
+  background: #f8f7fb;
+}
+.role-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 238px;
+  background: #fff;
+  border-right: 1px solid #eeedf2;
+  padding: 22px 15px 14px;
+  display: flex;
+  flex-direction: column;
+}
+.role-brand {
+  margin: 2px 8px 25px;
+}
+.role-sidebar nav {
+  display: grid;
+  gap: 4px;
+}
+.role-sidebar nav a {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border-radius: 8px;
+  text-decoration: none;
+  color: #777484;
+  font-size: 10.5px;
+}
+.role-sidebar nav a.active {
+  background: #f1edff;
+  color: #7053d8;
+  font-weight: 700;
+}
+.role-sidebar > button {
+  margin-top: auto;
+  height: 38px;
+  border: 0;
+  border-radius: 8px;
+  background: #faf9fc;
+  color: #777484;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  font-size: 10px;
+}
+.org-switcher {
+  height: 38px;
+  margin: -10px 4px 18px;
+  border: 1px solid #ebe8f0;
+  border-radius: 8px;
+  background: #faf9fd;
+  padding: 0 8px;
+  font-size: 9px;
+}
+.role-main {
+  margin-left: 238px;
+  padding: 30px 38px;
+}
+.role-main > header {
+  height: 55px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.role-main > header p {
+  font-size: 8px;
+  letter-spacing: 1.1px;
+  color: #9693a1;
+  font-weight: 800;
+  margin: 0 0 6px;
+}
+.role-main > header h1 {
+  font-size: 24px;
+  letter-spacing: -0.7px;
+  margin: 0;
+}
+.role-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #eceaf0;
+  border-radius: 7px;
+  background: #fff;
+  padding: 8px 10px;
+  color: #777483;
+  font-size: 8.5px;
+}
+.role-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #61b88a;
+}
+.role-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+.role-kpis article {
+  min-height: 105px;
+  background: #fff;
+  border: 1px solid #eeedf2;
+  border-radius: 10px;
+  padding: 14px;
+}
+.role-kpis article > span {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: #f1edff;
+  color: #7658dd;
+}
+.role-kpis p {
+  font-size: 9.5px;
+  color: #898795;
+  margin: 10px 0 5px;
+}
+.role-kpis b {
+  font-size: 23px;
+  letter-spacing: -0.8px;
+}
+.role-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.75fr);
+  gap: 12px;
+}
+.role-panel {
+  min-height: 250px;
+  background: #fff;
+  border: 1px solid #eeedf2;
+  border-radius: 10px;
+  padding: 16px;
+}
+.role-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f1f0f3;
+}
+.role-panel-head h2 {
+  font-size: 12px;
+  margin: 0 0 4px;
+}
+.role-panel-head p {
+  font-size: 8.5px;
+  color: #9996a2;
+  margin: 0;
+}
+.role-panel-head > a {
+  color: #7355db;
+  font-size: 9px;
+  text-decoration: none;
+  font-weight: 650;
+}
+.role-list {
+  display: grid;
+}
+.role-list-row {
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-bottom: 1px solid #f3f2f5;
+}
+.role-list-row:last-child {
+  border-bottom: 0;
+}
+.role-avatar {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: #f1edff;
+  color: #7457dc;
+  font-size: 9px;
+  font-weight: 800;
+}
+.role-list-row > div:nth-child(2) {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+}
+.role-list-row b {
+  font-size: 9.5px;
+}
+.role-list-row small,
+.role-list-row span {
+  font-size: 8px;
+  color: #9996a2;
+}
+.role-list-row em {
+  font-size: 8px;
+  color: #7164a1;
+  background: #f5f2ff;
+  border-radius: 5px;
+  padding: 4px 6px;
+  font-style: normal;
+}
+.role-list-row > a {
+  color: #7355db;
+  text-decoration: none;
+  font-size: 8.5px;
+}
+.role-empty,
+.role-loading {
+  min-height: 180px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: #9996a2;
+  font-size: 9.5px;
+}
+.role-loading {
+  min-height: 300px;
+}
+.role-error {
+  background: #fff0f0;
+  color: #ad5359;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 9.5px;
+  margin: 10px 0;
+}
+.config-list {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+}
+.config-list span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  border-bottom: 1px solid #f3f2f5;
+  font-size: 9.5px;
+}
+.config-list i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d0ced6;
+}
+.config-list i.ready {
+  background: #61b88a;
+}
+.client-role .role-main {
+  background: #fbfafc;
+}
+.client-events-panel {
+  min-height: 290px;
+}
+@media (max-width: 760px) {
+  .portal-auth {
+    padding: 14px;
+  }
+  .portal-auth-card {
+    padding: 24px 18px;
+  }
+  .role-sidebar {
+    position: fixed;
+    transform: translateX(-100%);
+    z-index: 10;
+  }
+  .role-main {
+    margin-left: 0;
+    padding: 22px 15px;
+  }
+  .role-kpis {
+    grid-template-columns: 1fr 1fr;
+  }
+  .role-grid {
+    grid-template-columns: 1fr;
+  }
+  .role-main > header {
+    height: 62px;
+  }
+  .role-status {
+    display: none;
+  }
+}
