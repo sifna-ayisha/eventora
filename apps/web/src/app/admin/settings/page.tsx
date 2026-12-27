@@ -1,0 +1,13 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Activity, Cloud, Mail, Server, ShieldCheck } from "lucide-react";
+import { apiFetch } from "@/lib/api";
+import { ErrorPanel, LoadingPanel, PortalShell, StatusPill } from "@/components/portal-shell";
+type Settings = { email: { enabled: boolean; from: string }; payments: { enabled: boolean }; uploads: { provider: string; enabled: boolean }; queue: { enabled: boolean } };
+export default function AdminSettingsPage() {
+  const [settings, setSettings] = useState<Settings | null>(null); const [error, setError] = useState("");
+  useEffect(() => { apiFetch<{ settings: Settings }>("/platform/settings").then((result) => setSettings(result.settings)).catch((cause) => setError(cause instanceof Error ? cause.message : "Could not load platform settings")); }, []);
+  return <PortalShell portal="admin" title="Platform settings" eyebrow="PLATFORM CONFIGURATION">{error ? <ErrorPanel message={error} /> : settings ? <><p className="phase3-settings-intro">Live service configuration. Secrets are never displayed in the platform workspace.</p><div className="phase3-settings-cards"><Setting icon={<Mail size={18} />} name="Email delivery" description={settings.email.enabled ? `Configured sender: ${settings.email.from}` : "Email provider credentials are not configured."} active={settings.email.enabled} /><Setting icon={<ShieldCheck size={18} />} name="Payments" description={settings.payments.enabled ? "Payment provider credentials are configured." : "Payment processing is not configured."} active={settings.payments.enabled} /><Setting icon={<Cloud size={18} />} name="File storage" description={`Uploads are stored using ${settings.uploads.provider} storage.`} active={settings.uploads.enabled} /><Setting icon={<Activity size={18} />} name="Notification queue" description={settings.queue.enabled ? "Redis queue and background delivery are enabled." : "Redis is not configured; notifications use immediate delivery."} active={settings.queue.enabled} /><div className="phase3-config-note"><Server size={17} /><div><b>Configuration comes from the API environment</b><p>Update service credentials in the deployment environment, then restart the API to apply them.</p></div></div></div></> : <LoadingPanel label="Loading platform configuration" />}</PortalShell>;
+}
+function Setting({ icon, name, description, active }: { icon: React.ReactNode; name: string; description: string; active: boolean }) { return <article className="phase3-setting-card"><span className="phase3-setting-icon">{icon}</span><div><h2>{name}</h2><p>{description}</p></div><StatusPill status={active ? "ACTIVE" : "SUSPENDED"} /></article>; }
