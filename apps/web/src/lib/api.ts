@@ -1,6 +1,10 @@
-export const API_BASE = (
+const RAW_API_BASE = (
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4000/api/v1"
-).replace(/\/$/, "");
+).replace(/\/+$/, "");
+
+export const API_BASE = RAW_API_BASE.endsWith("/api/v1")
+  ? RAW_API_BASE
+  : `${RAW_API_BASE}/api/v1`;
 
 export function mediaUrl(value?: string | null) {
   if (!value) return "";
