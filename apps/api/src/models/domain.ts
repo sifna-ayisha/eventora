@@ -94,10 +94,23 @@ const speakerSchema = new Schema(
       index: true,
     },
     name: { type: String, required: true, trim: true, maxlength: 120 },
+    role: {
+      type: String,
+      enum: ["SPEAKER", "PERFORMER", "ARTIST", "TRAINER", "PANELIST"],
+      default: "SPEAKER",
+    },
     designation: { type: String, maxlength: 120, default: "" },
     organization: { type: String, maxlength: 120, default: "" },
     biography: { type: String, maxlength: 4000, default: "" },
+    email: { type: String, trim: true, lowercase: true, maxlength: 254, default: "" },
+    phone: { type: String, trim: true, maxlength: 40, default: "" },
     photoUrl: { type: String, default: "" },
+    socialLinks: {
+      linkedin: { type: String, maxlength: 500, default: "" },
+      twitter: { type: String, maxlength: 500, default: "" },
+      website: { type: String, maxlength: 500, default: "" },
+    },
+    isPublished: { type: Boolean, default: true },
     sessionTitle: { type: String, maxlength: 160, default: "" },
     sessionDescription: { type: String, maxlength: 4000, default: "" },
     sessionStartsAt: Date,
@@ -356,6 +369,65 @@ const subscriptionSchema = new Schema(
 );
 subscriptionSchema.index({ organizationId: 1 }, { unique: true });
 
+const eventTeamMemberSchema = new Schema(
+  {
+    organizationId: tenantRef,
+    eventId: { type: Schema.Types.ObjectId, ref: "Event", required: true, index: true },
+    name: { type: String, required: true, trim: true, maxlength: 120 },
+    email: { type: String, required: true, trim: true, lowercase: true, maxlength: 254 },
+    role: {
+      type: String,
+      enum: ["EVENT_MANAGER", "COORDINATOR", "VOLUNTEER", "CHECK_IN_STAFF", "FINANCE_MANAGER"],
+      default: "COORDINATOR",
+    },
+    responsibilities: { type: String, maxlength: 500, default: "" },
+    isActive: { type: Boolean, default: true },
+  },
+  tenantOptions,
+);
+eventTeamMemberSchema.index({ organizationId: 1, eventId: 1, email: 1 }, { unique: true });
+
+const eventVenueSchema = new Schema(
+  {
+    organizationId: tenantRef,
+    eventId: { type: Schema.Types.ObjectId, ref: "Event", required: true, index: true },
+    name: { type: String, required: true, trim: true, maxlength: 160 },
+    address: { type: String, maxlength: 300, default: "" },
+    capacity: { type: Number, min: 0, default: 0 },
+    contactInfo: { type: String, maxlength: 200, default: "" },
+    rooms: [{ type: String, maxlength: 100 }],
+  },
+  tenantOptions,
+);
+
+const eventResourceSchema = new Schema(
+  {
+    organizationId: tenantRef,
+    eventId: { type: Schema.Types.ObjectId, ref: "Event", required: true, index: true },
+    name: { type: String, required: true, trim: true, maxlength: 120 },
+    category: {
+      type: String,
+      enum: ["EQUIPMENT", "PROJECTOR", "MICROPHONE", "FURNITURE", "LIGHTING", "OTHER"],
+      default: "EQUIPMENT",
+    },
+    quantity: { type: Number, min: 1, default: 1 },
+    notes: { type: String, maxlength: 500, default: "" },
+  },
+  tenantOptions,
+);
+
+const resourceAssignmentSchema = new Schema(
+  {
+    organizationId: tenantRef,
+    eventId: { type: Schema.Types.ObjectId, ref: "Event", required: true, index: true },
+    resourceId: { type: Schema.Types.ObjectId, ref: "EventResource", required: true, index: true },
+    sessionId: { type: Schema.Types.ObjectId, ref: "Program", required: true, index: true },
+    quantity: { type: Number, min: 1, default: 1 },
+    notes: { type: String, maxlength: 300, default: "" },
+  },
+  tenantOptions,
+);
+
 function getModel(name: string, schema: mongoose.Schema) {
   return models[name] || model(name, schema);
 }
@@ -380,5 +452,9 @@ export const SubscriptionPlan = getModel(
   subscriptionPlanSchema,
 );
 export const Subscription = getModel("Subscription", subscriptionSchema);
+export const EventTeamMember = getModel("EventTeamMember", eventTeamMemberSchema);
+export const EventVenue = getModel("EventVenue", eventVenueSchema);
+export const EventResource = getModel("EventResource", eventResourceSchema);
+export const ResourceAssignment = getModel("ResourceAssignment", resourceAssignmentSchema);
 
 export type TenantId = mongoose.Types.ObjectId;

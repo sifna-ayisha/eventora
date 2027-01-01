@@ -34,8 +34,16 @@ export async function apiFetch<T>(
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as {
       error?: string;
+      details?: Array<{ path?: string; message?: string }>;
     } | null;
-    throw new Error(body?.error || `Request failed (${response.status})`);
+    const detailText = body?.details
+      ?.map((item) => (item.path ? `${item.path}: ${item.message}` : item.message))
+      .filter(Boolean)
+      .join(", ");
+    const message = detailText
+      ? `${body?.error || "Validation failed"} — ${detailText}`
+      : body?.error || `Request failed (${response.status})`;
+    throw new Error(message);
   }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;

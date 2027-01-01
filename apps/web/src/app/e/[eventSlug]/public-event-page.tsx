@@ -14,6 +14,8 @@ import {
   Users,
 } from "lucide-react";
 import { API_BASE, apiFetch, mediaUrl } from "@/lib/api";
+import { ClientNavbar } from "@/components/client/ClientNavbar";
+import { ClientFooter } from "@/components/client/ClientFooter";
 
 type TicketCategory = {
   _id: string;
@@ -195,20 +197,7 @@ export default function PublicEventPage({ eventSlug }: { eventSlug: string }) {
 
   return (
     <main className="public-shell">
-      <header className="public-header">
-        <Link className="public-brand" href="/">
-          <span className="public-brand-icon">
-            <Ticket size={17} />
-          </span>
-          eventora<span>.</span>
-        </Link>
-        <nav>
-          <Link href="/login">Sign in</Link>
-          <Link className="public-header-cta" href="/signup">
-            Create account <ArrowRight size={14} />
-          </Link>
-        </nav>
-      </header>
+      <ClientNavbar />
       <div className="public-event-wrap">
         {ticket ? (
           <section className="registration-success">
@@ -273,9 +262,11 @@ export default function PublicEventPage({ eventSlug }: { eventSlug: string }) {
                 }
               >
                 <span className="event-hero-category">{event.category}</span>
-                <div className="event-hero-monogram">
-                  {event.name.slice(0, 1).toUpperCase()}
-                </div>
+                {!event.bannerUrl && (
+                  <div className="event-hero-monogram">
+                    {event.name.slice(0, 1).toUpperCase()}
+                  </div>
+                )}
               </div>
               <div className="event-host">
                 <div className="host-avatar">
@@ -508,10 +499,7 @@ export default function PublicEventPage({ eventSlug }: { eventSlug: string }) {
           </>
         )}
       </div>
-      <footer className="public-footer">
-        <span>© {year} Eventora</span>
-        <span>One Platform. Every Event. Every Pass. Every Experience.</span>
-      </footer>
+      <ClientFooter />
     </main>
   );
 }

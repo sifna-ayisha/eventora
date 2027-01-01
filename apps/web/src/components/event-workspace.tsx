@@ -7,6 +7,8 @@ import { ArrowLeft, ArrowUpRight, CalendarDays, Check, Copy, ExternalLink, MapPi
 import { apiFetch, privateMediaUrl } from "@/lib/api";
 import { ErrorPanel, LoadingPanel, StatusPill } from "@/components/portal-shell";
 import { RegistrationManagement } from "@/components/registration-management";
+import { SpeakerManagement } from "@/components/speaker-management";
+import { OperationsManagement } from "@/components/operations-management";
 
 type EventDetails = {
   _id: string; name: string; slug: string; shortDescription?: string; description: string; category: string; eventType: string; visibility: string;
@@ -53,7 +55,7 @@ export function EventWorkspace({ id, tab = "overview" }: { id: string; tab?: str
     <section className="phase3-detail-hero">{image && <img crossOrigin="use-credentials" src={image} alt="" />}<div><StatusPill status={event.status} /><h2>{event.name}</h2><p>{event.shortDescription || `${event.category} · ${event.eventType.toLowerCase()} event`}</p></div>
       <div className="phase3-detail-actions"><Link className="phase3-button phase3-button-secondary" href={`/organizer/events/${id}/edit`}><Pencil size={14} /> Edit event</Link>{event.status === "PUBLISHED" ? <button className="phase3-button phase3-button-secondary" disabled={busy} onClick={() => void changeStatus("unpublish")}>Move to draft</button> : <button className="phase3-button phase3-button-primary" disabled={busy} onClick={() => void changeStatus("publish")}><Check size={14} /> Publish</button>}<button className="phase3-button phase3-button-secondary" disabled={busy || event.status === "ARCHIVED"} onClick={() => void changeStatus("archive")}>Archive</button></div>
     </section>
-    <nav className="phase3-detail-tabs">{[["overview", "Overview", ""], ["registrations", "Registrations", "/registrations"], ["details", "Details", "/details"], ["settings", "Settings", "/settings"], ["team", "Team", "/team"]].map(([key, label, suffix]) => <Link key={key} className={tab === key ? "active" : ""} href={`/organizer/events/${id}${suffix}`}>{label}</Link>)}</nav>
+    <nav className="phase3-detail-tabs">{[["overview", "Overview", ""], ["registrations", "Registrations", "/registrations"], ["speakers", "Speakers", "/speakers"], ["operations", "Operations", "/operations"], ["details", "Details", "/details"], ["settings", "Settings", "/settings"], ["team", "Team", "/team"]].map(([key, label, suffix]) => <Link key={key} className={tab === key ? "active" : ""} href={`/organizer/events/${id}${suffix}`}>{label}</Link>)}</nav>
     {notice && <div className="phase3-notice" role="status">{notice}</div>}
     {tab === "overview" && <>
       <div className="phase3-detail-stats"><Metric label="Registrations" value={event.registrationCount.toLocaleString()} /><Metric label="Capacity" value={event.capacity?.toLocaleString() || "Unlimited"} /><Metric label="Tickets" value={event.ticketCategories.length.toLocaleString()} /><Metric label="Registration" value={event.registrationsEnabled ? "Open" : "Closed"} /></div>
@@ -67,6 +69,8 @@ export function EventWorkspace({ id, tab = "overview" }: { id: string; tab?: str
     {tab === "settings" && <section className="phase3-panel phase3-settings-panel"><div><h2>Event configuration</h2><p>Update this event’s tickets, registration, or visibility.</p></div><Link className="phase3-button phase3-button-primary" href={`/organizer/events/${id}/edit`}><Settings2 size={14} /> Open event editor</Link><div className="phase3-settings-danger"><div><b>Archive this event</b><small>Remove it from public discovery and stop new registrations.</small></div><button className="phase3-button phase3-button-danger" disabled={busy || event.status === "ARCHIVED"} onClick={() => void changeStatus("archive")}>Archive event</button></div></section>}
     {tab === "team" && <section className="phase3-panel phase3-details-copy"><h2>Event team</h2><p>Event team assignments can be managed from your organization’s team workspace. Team roles only receive access to assigned events.</p><Link className="phase3-button phase3-button-secondary" href="/organizer/team"><Users size={14} /> Open team workspace</Link></section>}
     {tab === "registrations" && <RegistrationManagement eventId={id} />}
+    {tab === "speakers" && <SpeakerManagement eventId={id} />}
+    {tab === "operations" && <OperationsManagement eventId={id} />}
   </>;
 }
 

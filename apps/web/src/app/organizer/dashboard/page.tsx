@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowUpRight, Building2, CalendarDays, CircleDollarSign, Plus, Ticket, Users } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, privateMediaUrl } from "@/lib/api";
 import { EmptyPanel, ErrorPanel, LoadingPanel, PortalShell, StatusPill } from "@/components/portal-shell";
 
 type DashboardData = {
@@ -40,7 +40,7 @@ export default function OrganizerDashboard() {
         <section className="phase3-panel phase3-list-panel">
           <div className="phase3-panel-header"><h2>Upcoming events</h2><Link href="/organizer/events">All events <ArrowUpRight size={13} /></Link></div>
           {data.upcomingEvents.length ? data.upcomingEvents.map((event) => <Link href={`/organizer/events/${event._id}`} className="phase3-event-row" key={event._id}>
-            <span className="phase3-event-art">{event.bannerUrl ? <img src={event.bannerUrl} alt="" /> : <CalendarDays size={18} />}</span>
+            <span className="phase3-event-art">{event.bannerUrl ? <img crossOrigin="use-credentials" src={privateMediaUrl(event.bannerUrl)} alt="" /> : <CalendarDays size={18} />}</span>
             <span className="phase3-event-info"><b>{event.name}</b><small>{new Date(event.startsAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</small></span>
             <span className="phase3-event-meta"><StatusPill status={event.status} /><small>{event.registrationCount}{event.capacity ? ` / ${event.capacity}` : ""} registrations</small></span>
           </Link>) : <EmptyPanel title="No upcoming events" description="Create an event to start building your next audience." action={<Link href="/organizer/events/create" className="phase3-button phase3-button-primary"><Plus size={15} /> Create your first event</Link>} />}

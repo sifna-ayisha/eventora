@@ -108,7 +108,7 @@ export default function PublicEventPage({ eventSlug }: { eventSlug: string }) {
             <section className="event-hero">
               <div className="event-hero-art" style={event.bannerUrl ? { backgroundImage: `linear-gradient(180deg,#14112615,#14112694),url("${event.bannerUrl}")` } : undefined}>
                 <span className="event-hero-category">{event.category}</span>
-                <div className="event-hero-monogram">{event.name.slice(0, 1).toUpperCase()}</div>
+                {/* <div className="event-hero-monogram">{event.name.slice(0, 1).toUpperCase()}</div> */}
               </div>
               <div className="event-host">
                 <div className="host-avatar">

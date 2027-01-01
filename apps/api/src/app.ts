@@ -9,6 +9,7 @@ import dashboardRoutes from "./routes/dashboard.js";
 import uploadRoutes from "./routes/uploads.js";
 import platformRoutes from "./routes/platform.js";
 import organizationRoutes from "./routes/organizations.js";
+import operationsRoutes from "./routes/operations.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 
 export function createApp() {
@@ -48,6 +49,7 @@ export function createApp() {
   );
   app.use("/api/v1/auth", authRoutes);
   app.use("/api/v1/events", eventRoutes);
+  app.use("/api/v1/events", operationsRoutes);
   app.use("/api/v1/customers", customerRoutes);
   app.use("/api/v1/dashboard", dashboardRoutes);
   app.use("/api/v1/uploads", uploadRoutes);

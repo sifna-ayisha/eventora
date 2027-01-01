@@ -94,6 +94,126 @@ async function registrationFilterFor(
   return { event, filter };
 }
 
+router.get("/public", async (req, res, next) => {
+  try {
+    const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+    const category =
+      typeof req.query.category === "string" ? req.query.category.trim() : "";
+    const location =
+      typeof req.query.location === "string" ? req.query.location.trim() : "";
+    const price =
+      typeof req.query.price === "string" ? req.query.price.trim() : "";
+    const dateFilter =
+      typeof req.query.date === "string" ? req.query.date.trim() : "";
+    const sort =
+      typeof req.query.sort === "string" ? req.query.sort.trim() : "upcoming";
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(48, Math.max(1, Number(req.query.limit) || 12));
+
+    const filter: Record<string, unknown> = {
+      status: "PUBLISHED",
+      visibility: "PUBLIC",
+    };
+
+    if (q) {
+      const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      filter.$or = [
+        { name: rx },
+        { shortDescription: rx },
+        { category: rx },
+        { city: rx },
+        { venue: rx },
+      ];
+    }
+    if (category && category !== "ALL") {
+      filter.category = new RegExp(
+        `^${category.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+        "i",
+      );
+    }
+    if (location && location !== "ALL") {
+      const locRx = new RegExp(
+        location.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        "i",
+      );
+      filter.$and = [
+        ...(Array.isArray(filter.$and) ? filter.$and : []),
+        { $or: [{ city: locRx }, { venue: locRx }] },
+      ];
+    }
+    if (price === "free") {
+      filter.$and = [
+        ...(Array.isArray(filter.$and) ? filter.$and : []),
+        {
+          $or: [
+            { ticketCategories: { $size: 0 } },
+            { "ticketCategories.price": 0 },
+          ],
+        },
+      ];
+    } else if (price === "paid") {
+      filter["ticketCategories.price"] = { $gt: 0 };
+    }
+
+    const now = new Date();
+    if (dateFilter === "today") {
+      const endOfDay = new Date(now);
+      endOfDay.setHours(23, 59, 59, 999);
+      filter.startsAt = { $gte: now, $lte: endOfDay };
+    } else if (dateFilter === "week") {
+      const endOfWeek = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+      filter.startsAt = { $gte: now, $lte: endOfWeek };
+    } else if (dateFilter === "month") {
+      const endOfMonth = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+      filter.startsAt = { $gte: now, $lte: endOfMonth };
+    } else if (sort === "upcoming") {
+      filter.endsAt = { $gte: now };
+    }
+
+    const sortSpec: Record<string, 1 | -1> =
+      sort === "popular"
+        ? { registrationCount: -1, startsAt: 1 }
+        : sort === "latest"
+          ? { createdAt: -1 }
+          : { startsAt: 1 };
+
+    const [events, total, categories, cities] = await Promise.all([
+      Event.find(filter)
+        .select(
+          "name slug shortDescription category eventType bannerUrl thumbnailUrl startsAt endsAt timeZone venue city capacity registrationCount ticketCategories",
+        )
+        .populate("organizationId", "name slug logoUrl")
+        .sort(sortSpec)
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      Event.countDocuments(filter),
+      Event.distinct("category", { status: "PUBLISHED", visibility: "PUBLIC" }),
+      Event.distinct("city", {
+        status: "PUBLISHED",
+        visibility: "PUBLIC",
+        city: { $nin: [null, ""] },
+      }),
+    ]);
+
+    return res.json({
+      events: events.map((event) => ({
+        ...event,
+        organization: event.organizationId,
+      })),
+      total,
+      page,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      facets: {
+        categories: categories.filter(Boolean).sort(),
+        cities: cities.filter(Boolean).sort(),
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 router.get("/public/:slug", async (req, res, next) => {
   try {
     const event = await Event.findOne({
@@ -108,7 +228,7 @@ router.get("/public/:slug", async (req, res, next) => {
     if (!event) return res.status(404).json({ error: "Event not found" });
     const [organization, speakers, program] = await Promise.all([
       Organization.findById(event.organizationId).select("name logoUrl").lean(),
-      Speaker.find({ organizationId: event.organizationId, eventId: event._id }).select("name designation organization biography photoUrl sessionTitle").sort({ name: 1 }).lean(),
+      Speaker.find({ organizationId: event.organizationId, eventId: event._id, isPublished: { $ne: false } }).select("name role designation organization biography photoUrl socialLinks sessionTitle").sort({ name: 1 }).lean(),
       Program.find({ organizationId: event.organizationId, eventId: event._id }).select("title description startsAt endsAt stage speakerIds order").sort({ startsAt: 1, order: 1 }).populate("speakerIds", "name designation photoUrl").lean(),
     ]);
     const now = new Date();
@@ -418,7 +538,10 @@ router.patch(
     try {
       const current = await Event.findOne({ _id: parsedId.data, organizationId: req.user!.organizationId });
       if (!current) return res.status(404).json({ error: "Event not found" });
-      const parsed = CreateEventSchema.safeParse({ ...current.toObject(), ...req.body });
+      const merged = Object.fromEntries(
+        Object.entries({ ...current.toObject(), ...req.body }).map(([k, v]) => [k, v === null ? undefined : v]),
+      );
+      const parsed = CreateEventSchema.safeParse(merged);
       if (!parsed.success) return next(parsed.error);
       if (parsed.data.capacity !== undefined && parsed.data.capacity < current.registrationCount)
         return res.status(409).json({ error: "Capacity cannot be lower than existing registrations" });
@@ -725,6 +848,135 @@ router.post(
           status: "ALREADY_CHECKED_IN",
           error: "Ticket has already been checked in",
         });
+      return next(error);
+    }
+  },
+);
+
+const speakerBodySchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  role: z.enum(["SPEAKER", "PERFORMER", "ARTIST", "TRAINER", "PANELIST"]).optional(),
+  designation: z.string().trim().max(120).optional(),
+  organization: z.string().trim().max(120).optional(),
+  biography: z.string().trim().max(4000).optional(),
+  email: z.string().trim().email().max(254).or(z.literal("")).optional(),
+  phone: z.string().trim().max(40).optional(),
+  photoUrl: z.string().trim().max(500).optional(),
+  socialLinks: z
+    .object({
+      linkedin: z.string().trim().max(500).optional(),
+      twitter: z.string().trim().max(500).optional(),
+      website: z.string().trim().max(500).optional(),
+    })
+    .optional(),
+  isPublished: z.boolean().optional(),
+  sessionTitle: z.string().trim().max(160).optional(),
+  sessionDescription: z.string().trim().max(4000).optional(),
+  venue: z.string().trim().max(160).optional(),
+});
+
+router.get("/:id/speakers", async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const event = await Event.findOne({ _id: req.params.id, organizationId: req.user!.organizationId });
+    if (!event) return res.status(404).json({ error: "Event not found" });
+    const speakers = await Speaker.find({
+      organizationId: req.user!.organizationId,
+      eventId: event._id,
+    })
+      .sort({ createdAt: -1 })
+      .lean();
+    return res.json({ speakers });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.post(
+  "/:id/speakers",
+  allowRoles(...editableRoles),
+  async (req: AuthenticatedRequest, res, next) => {
+    const parsed = speakerBodySchema.safeParse(req.body);
+    if (!parsed.success) return next(parsed.error);
+    try {
+      const event = await Event.findOne({ _id: req.params.id, organizationId: req.user!.organizationId });
+      if (!event) return res.status(404).json({ error: "Event not found" });
+      const speaker = await Speaker.create({
+        ...parsed.data,
+        organizationId: req.user!.organizationId,
+        eventId: event._id,
+      });
+      await AuditLog.create({
+        organizationId: req.user!.organizationId,
+        actorId: req.user!.id,
+        action: "speaker.created",
+        entityType: "Speaker",
+        entityId: speaker._id,
+        metadata: { eventId: event._id, name: speaker.name },
+      });
+      return res.status(201).json({ speaker });
+    } catch (error) {
+      return next(error);
+    }
+  },
+);
+
+router.patch(
+  "/:id/speakers/:speakerId",
+  allowRoles(...editableRoles),
+  async (req: AuthenticatedRequest, res, next) => {
+    const parsed = speakerBodySchema.partial().safeParse(req.body);
+    if (!parsed.success) return next(parsed.error);
+    try {
+      const event = await Event.findOne({ _id: req.params.id, organizationId: req.user!.organizationId });
+      if (!event) return res.status(404).json({ error: "Event not found" });
+      const speaker = await Speaker.findOneAndUpdate(
+        {
+          _id: req.params.speakerId,
+          organizationId: req.user!.organizationId,
+          eventId: event._id,
+        },
+        { $set: parsed.data },
+        { new: true, runValidators: true },
+      );
+      if (!speaker) return res.status(404).json({ error: "Speaker not found" });
+      await AuditLog.create({
+        organizationId: req.user!.organizationId,
+        actorId: req.user!.id,
+        action: "speaker.updated",
+        entityType: "Speaker",
+        entityId: speaker._id,
+        metadata: { eventId: event._id, name: speaker.name },
+      });
+      return res.json({ speaker });
+    } catch (error) {
+      return next(error);
+    }
+  },
+);
+
+router.delete(
+  "/:id/speakers/:speakerId",
+  allowRoles(...editableRoles),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const event = await Event.findOne({ _id: req.params.id, organizationId: req.user!.organizationId });
+      if (!event) return res.status(404).json({ error: "Event not found" });
+      const deleted = await Speaker.findOneAndDelete({
+        _id: req.params.speakerId,
+        organizationId: req.user!.organizationId,
+        eventId: event._id,
+      });
+      if (!deleted) return res.status(404).json({ error: "Speaker not found" });
+      await AuditLog.create({
+        organizationId: req.user!.organizationId,
+        actorId: req.user!.id,
+        action: "speaker.deleted",
+        entityType: "Speaker",
+        entityId: deleted._id,
+        metadata: { eventId: event._id, name: deleted.name },
+      });
+      return res.status(204).end();
+    } catch (error) {
       return next(error);
     }
   },

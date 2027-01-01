@@ -57,6 +57,7 @@ router.get("/public", async (req, res, next) => {
     if (!event && !orgHasPublicEvent) return res.status(404).end();
     const absolutePath = await fileStorage.resolve(relativePath);
     res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
     res.setHeader("Cache-Control", "public, max-age=300, s-maxage=300");
     return res.sendFile(absolutePath);
   } catch (error) { return next(error); }

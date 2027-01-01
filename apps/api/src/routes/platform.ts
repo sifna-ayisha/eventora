@@ -211,13 +211,55 @@ router.get("/organizations/:id", async (req: AuthenticatedRequest, res, next) =>
 router.patch("/organizations/:id", async (req: AuthenticatedRequest, res, next) => {
   const id = typeof req.params.id === "string" ? req.params.id : "";
   if (!Types.ObjectId.isValid(id)) return res.status(404).json({ error: "Organization not found" });
-  const parsed = z.object({ status: z.enum(["ACTIVE", "SUSPENDED", "ARCHIVED"]) }).strict().safeParse(req.body);
+  const parsed = z.object({
+    status: z.enum(["ACTIVE", "SUSPENDED", "ARCHIVED"]).optional(),
+    name: z.string().trim().min(2).max(120).optional(),
+    description: z.string().trim().max(2000).optional(),
+    email: z.union([z.literal(""), z.string().trim().email().max(254)]).optional(),
+    phone: z.string().trim().max(40).optional(),
+    website: z.string().trim().max(300).optional(),
+    address: z.string().trim().max(300).optional(),
+    city: z.string().trim().max(120).optional(),
+    plan: z.enum(["FREE", "STARTER", "PROFESSIONAL", "ENTERPRISE"]).optional(),
+  }).strict().safeParse(req.body);
   if (!parsed.success) return next(parsed.error);
+  const updates = Object.fromEntries(
+    Object.entries(parsed.data).filter(([, value]) => value !== undefined),
+  );
+  if (typeof updates.email === "string") {
+    updates.email = updates.email.toLowerCase();
+  }
   try {
-    const organization = await Organization.findByIdAndUpdate(id, { status: parsed.data.status }, { new: true, runValidators: true });
+    const organization = await Organization.findByIdAndUpdate(id, updates, { new: true, runValidators: true });
     if (!organization) return res.status(404).json({ error: "Organization not found" });
-    await AuditLog.create({ organizationId: organization._id, actorId: req.user!.id, action: `organization.${parsed.data.status.toLowerCase()}`, resourceType: "Organization", resourceId: organization._id });
+    await AuditLog.create({
+      organizationId: organization._id,
+      actorId: req.user!.id,
+      action: parsed.data.status ? `organization.${parsed.data.status.toLowerCase()}` : "organization.updated.by_platform_admin",
+      resourceType: "Organization",
+      resourceId: organization._id,
+    });
     return res.json({ organization });
+  } catch (error) { return next(error); }
+});
+
+router.delete("/organizations/:id", async (req: AuthenticatedRequest, res, next) => {
+  const id = typeof req.params.id === "string" ? req.params.id : "";
+  if (!Types.ObjectId.isValid(id)) return res.status(404).json({ error: "Organization not found" });
+  try {
+    const organization = await Organization.findById(id).lean();
+    if (!organization) return res.status(404).json({ error: "Organization not found" });
+    await Promise.all([
+      EventRegistration.deleteMany({ organizationId: organization._id }),
+      Ticket.deleteMany({ organizationId: organization._id }),
+      CheckIn.deleteMany({ organizationId: organization._id }),
+      Event.deleteMany({ organizationId: organization._id }),
+      OrganizationMembership.deleteMany({ organizationId: organization._id }),
+      AuditLog.deleteMany({ organizationId: organization._id }),
+      User.updateMany({ organizationId: organization._id, role: { $ne: "SUPER_ADMIN" } }, { $set: { isActive: false } }),
+      Organization.deleteOne({ _id: organization._id }),
+    ]);
+    return res.json({ deleted: true, id: String(organization._id) });
   } catch (error) { return next(error); }
 });
 

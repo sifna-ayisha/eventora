@@ -538,12 +538,23 @@
   min-height: 100vh;
   display: grid;
   grid-template-columns: minmax(430px, 1fr) minmax(360px, 0.9fr);
-  background: #fff;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(128, 98, 237, 0.34), transparent 42%),
+    radial-gradient(circle at 80% 80%, rgba(251, 146, 60, 0.24), transparent 40%),
+    linear-gradient(135deg, rgba(12, 10, 28, 0.58), rgba(26, 20, 52, 0.48)),
+    url("/login-bg.jpg") center / cover no-repeat fixed;
 }
 .auth-card {
-  width: min(380px, calc(100% - 48px));
+  width: min(410px, calc(100% - 48px));
   margin: auto;
-  padding: 46px 0;
+  padding: 38px 34px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(20px);
+  box-shadow:
+    0 30px 90px rgba(8, 6, 24, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 .auth-back {
   display: inline-flex;
@@ -596,21 +607,23 @@
   flex-direction: column;
   justify-content: center;
   padding: 12%;
-  background:
-    radial-gradient(ellipse at 82% 18%, #cabaff70, transparent 42%),
-    linear-gradient(145deg, #f3efff, #f9f7ff 58%, #fff5ed);
-  border-left: 1px solid #eeebf4;
+  background: linear-gradient(145deg, rgba(20, 16, 44, 0.35), rgba(14, 12, 30, 0.5));
+  backdrop-filter: blur(6px);
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
 }
 .auth-aside > span {
   font-size: 37px;
-  color: #8062ed;
+  color: #c4b5fd;
 }
 .auth-aside h2 {
   font-size: 42px;
   line-height: 1.08;
   letter-spacing: -1.8px;
-  color: #292634;
+  color: #ffffff;
   margin: 25px 0 12px;
+}
+.auth-aside p {
+  color: rgba(255, 255, 255, 0.78);
 }
 .auth-aside p {
   max-width: 260px;

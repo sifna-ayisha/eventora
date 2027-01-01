@@ -74,12 +74,61 @@ export function EventWizard({ eventId, initial }: { eventId?: string; initial?: 
     if (!data.name.trim() || !data.startsAt || !data.endsAt) { setError("Add an event title, start date, and end date before continuing."); setStep(!data.name.trim() ? 0 : 2); return; }
     setSaving(true);
     try {
-      const payload = { ...data, status: publish ? "DRAFT" : data.status, slug: data.slug.trim() || undefined, capacity: data.capacity ? Number(data.capacity) : undefined, maxTicketsPerUser: Number(data.maxTicketsPerUser), ticketCategories: data.ticketCategories.map((ticket) => ({ ...ticket, price: Number(ticket.price), capacity: ticket.capacity ? Number(ticket.capacity) : undefined })) };
+      const payload = {
+        name: data.name.trim(),
+        slug: data.slug.trim() || undefined,
+        description: data.description.trim(),
+        shortDescription: data.shortDescription.trim(),
+        category: data.category.trim() || "General",
+        eventType: data.eventType,
+        visibility: data.visibility,
+        bannerUrl: data.bannerUrl || "",
+        thumbnailUrl: data.thumbnailUrl || "",
+        startsAt: data.startsAt,
+        endsAt: data.endsAt,
+        timeZone: data.timeZone || "UTC",
+        venue: data.venue.trim(),
+        address: data.address.trim(),
+        city: data.city.trim(),
+        meetingUrl: data.meetingUrl.trim(),
+        capacity: data.capacity ? Number(data.capacity) : undefined,
+        maxTicketsPerUser: Number(data.maxTicketsPerUser) || 5,
+        approvalRequired: Boolean(data.approvalRequired),
+        terms: data.terms.trim(),
+        cancellationPolicy: data.cancellationPolicy.trim(),
+        registrationOpensAt: data.registrationOpensAt || undefined,
+        registrationClosesAt: data.registrationClosesAt || undefined,
+        registrationsEnabled: Boolean(data.registrationsEnabled),
+        ticketCategories: data.ticketCategories
+          .filter((ticket) => ticket.name.trim().length > 0)
+          .map((ticket) => ({
+            name: ticket.name.trim(),
+            price: Number(ticket.price) || 0,
+            capacity: ticket.capacity ? Number(ticket.capacity) : undefined,
+            salesStartAt: ticket.salesStartAt || undefined,
+            salesEndAt: ticket.salesEndAt || undefined,
+          })),
+        registrationFields: data.registrationFields
+          .filter((field) => field.label.trim().length > 0)
+          .map((field) => ({
+            key: field.key,
+            label: field.label.trim(),
+            type: field.type,
+            required: Boolean(field.required),
+            options: Array.isArray(field.options) ? field.options.filter(Boolean) : [],
+          })),
+        status: publish ? "DRAFT" : data.status,
+      };
       const result = eventId
         ? await apiFetch<{ event: { _id: string } }>(`/events/${eventId}`, { method: "PATCH", body: JSON.stringify(payload) })
         : await apiFetch<{ event: { _id: string } }>("/events", { method: "POST", body: JSON.stringify(payload) });
       if (publish) await apiFetch(`/events/${result.event._id}/publish`, { method: "POST" });
+      setDraftRestored(false);
       clearFormDraft(draftKey);
+      if (!eventId) {
+        setData(blank);
+        setStep(0);
+      }
       router.push(`/organizer/events/${result.event._id}`);
       router.refresh();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save this event"); }
