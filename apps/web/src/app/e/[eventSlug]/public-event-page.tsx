@@ -61,8 +61,31 @@ type EventDetails = {
   registrationFields: RegistrationField[];
   terms?: string;
   cancellationPolicy?: string;
-  speakers?: Array<{ _id: string; name: string; designation: string; organization: string; biography: string; photoUrl: string; sessionTitle: string }>;
-  program?: Array<{ _id: string; title: string; description: string; startsAt: string; endsAt: string; stage: string }>;
+  speakers?: Array<{
+    _id: string;
+    name: string;
+    role?: string;
+    designation: string;
+    organization: string;
+    topics?: string[];
+    biography: string;
+    photoUrl: string;
+    socialLinks?: { linkedin?: string; website?: string };
+    sessionTitle: string;
+  }>;
+  program?: Array<{
+    _id: string;
+    title: string;
+    category?: string;
+    topic?: string;
+    description: string;
+    startsAt: string;
+    endsAt: string;
+    venue?: string;
+    stage: string;
+    status?: string;
+    speakerIds?: Array<{ _id: string; name: string; designation?: string; photoUrl?: string }>;
+  }>;
 };
 type IssuedTicket = {
   registration: { registrationCode: string };
@@ -130,6 +153,27 @@ export default function PublicEventPage({ eventSlug }: { eventSlug: string }) {
     setError("");
     setSubmitting(true);
     try {
+      const selectedCategory = event.ticketCategories.find(
+        (category) => category._id === categoryId,
+      );
+      if (selectedCategory && selectedCategory.price > 0) {
+        const orderRes = await apiFetch<{
+          order: { gatewayOrderId: string; paymentSessionId: string; grossAmountPaise: number };
+        }>("/payments/orders", {
+          method: "POST",
+          body: JSON.stringify({
+            eventId: event._id,
+            ticketCategoryId: selectedCategory._id,
+            quantity: 1,
+            termsAccepted: true,
+          }),
+        });
+        setShareMessage(
+          `Payment order created (${orderRes.order.gatewayOrderId}). Complete checkout to receive your ticket by email.`,
+        );
+        return;
+      }
+
       const result = await apiFetch<IssuedTicket>(
         `/events/public/${encodeURIComponent(eventSlug)}/register`,
         {
@@ -351,8 +395,110 @@ export default function PublicEventPage({ eventSlug }: { eventSlug: string }) {
                   </div>
                   {event.terms && <section className="public-event-policy"><h2>Terms and conditions</h2><p>{event.terms}</p></section>}
                   {event.cancellationPolicy && <section className="public-event-policy"><h2>Cancellation policy</h2><p>{event.cancellationPolicy}</p></section>}
-                  {event.speakers?.length ? <section className="public-speakers"><h2>Speakers</h2><div>{event.speakers.map((speaker) => <article key={speaker._id}><span>{speaker.photoUrl ? <img src={mediaUrl(speaker.photoUrl)} alt={speaker.name} /> : speaker.name.slice(0, 1)}</span><b>{speaker.name}</b>{speaker.designation && <small>{speaker.designation}{speaker.organization ? ` · ${speaker.organization}` : ""}</small>}{speaker.biography && <p>{speaker.biography}</p>}</article>)}</div></section> : null}
-                  {event.program?.length ? <section className="public-program"><h2>Program</h2>{event.program.map((item) => <article key={item._id}><time>{formatTime(item.startsAt)} – {formatTime(item.endsAt)}</time><div><b>{item.title}</b>{item.stage && <small>{item.stage}</small>}{item.description && <p>{item.description}</p>}</div></article>)}</section> : null}
+                  {event.speakers?.length ? (
+                    <section className="public-speakers">
+                      <h2>Speakers &amp; Performers</h2>
+                      <div>
+                        {event.speakers.map((speaker) => (
+                          <article key={speaker._id}>
+                            <span>
+                              {speaker.photoUrl ? (
+                                <img src={mediaUrl(speaker.photoUrl)} alt={speaker.name} />
+                              ) : (
+                                speaker.name.slice(0, 1)
+                              )}
+                            </span>
+                            {speaker.role && (
+                              <small style={{ textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 600 }}>
+                                {speaker.role.replace(/_/g, " ")}
+                              </small>
+                            )}
+                            <b>{speaker.name}</b>
+                            {speaker.designation && (
+                              <small>
+                                {speaker.designation}
+                                {speaker.organization ? ` · ${speaker.organization}` : ""}
+                              </small>
+                            )}
+                            {speaker.topics?.length ? (
+                              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+                                {speaker.topics.map((topic) => (
+                                  <span
+                                    key={topic}
+                                    style={{
+                                      fontSize: 11,
+                                      padding: "2px 8px",
+                                      borderRadius: 999,
+                                      background: "rgba(124, 58, 237, 0.1)",
+                                      color: "#5b21b6",
+                                      width: "auto",
+                                      height: "auto",
+                                    }}
+                                  >
+                                    {topic}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : null}
+                            {speaker.biography && <p>{speaker.biography}</p>}
+                            {(speaker.socialLinks?.linkedin || speaker.socialLinks?.website) && (
+                              <div style={{ display: "flex", gap: 10, marginTop: 8, fontSize: 12 }}>
+                                {speaker.socialLinks?.linkedin && (
+                                  <a href={speaker.socialLinks.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
+                                )}
+                                {speaker.socialLinks?.website && (
+                                  <a href={speaker.socialLinks.website} target="_blank" rel="noreferrer">Website</a>
+                                )}
+                              </div>
+                            )}
+                          </article>
+                        ))}
+                      </div>
+                    </section>
+                  ) : null}
+                  {event.program?.length ? (
+                    <section className="public-program">
+                      <h2>Program &amp; Schedule</h2>
+                      {event.program.map((item) => (
+                        <article key={item._id}>
+                          <time>
+                            {new Date(item.startsAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                            {" · "}
+                            {formatTime(item.startsAt)} – {formatTime(item.endsAt)}
+                          </time>
+                          <div>
+                            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+                              <b>{item.title}</b>
+                              {item.category && (
+                                <span
+                                  style={{
+                                    fontSize: 11,
+                                    padding: "2px 8px",
+                                    borderRadius: 999,
+                                    background: "rgba(15, 23, 42, 0.08)",
+                                    color: "#334155",
+                                    fontWeight: 600,
+                                  }}
+                                >
+                                  {item.category.replace(/_/g, " ")}
+                                </span>
+                              )}
+                            </div>
+                            {[item.venue, item.stage].filter(Boolean).length > 0 && (
+                              <small>{[item.venue, item.stage].filter(Boolean).join(" · ")}</small>
+                            )}
+                            {item.topic && <small style={{ display: "block", marginTop: 2 }}>Topic: {item.topic}</small>}
+                            {item.description && <p>{item.description}</p>}
+                            {item.speakerIds?.length ? (
+                              <small style={{ display: "block", marginTop: 6, color: "#475569" }}>
+                                Featuring: {item.speakerIds.map((s) => s.name).join(", ")}
+                              </small>
+                            ) : null}
+                          </div>
+                        </article>
+                      ))}
+                    </section>
+                  ) : null}
                 </article>
                 <aside className="register-card">
                   <p className="register-card-eyebrow">SAVE YOUR SPOT</p>

@@ -40,6 +40,7 @@ const adminNav: NavItem[] = [
   { label: "Overview", href: "/admin/dashboard", icon: LayoutDashboard },
   { label: "Organizations", href: "/admin/organizations", icon: Building2 },
   { label: "Events", href: "/admin/events", icon: CalendarDays },
+  { label: "Global Operations", href: "/admin/operations", icon: Activity },
   { label: "Users", href: "/admin/users", icon: Users },
   { label: "Settings", href: "/admin/settings", icon: Settings2 },
 ];

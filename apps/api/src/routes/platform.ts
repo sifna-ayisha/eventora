@@ -8,7 +8,11 @@ import {
 import { Organization } from "../models/Organization.js";
 import { User } from "../models/User.js";
 import { Event } from "../models/Event.js";
-import { CheckIn, EventRegistration, Ticket } from "../models/domain.js";
+import { CheckIn, EventRegistration, EventResource, EventTeamMember, Expense, Program, Speaker, Task, Ticket } from "../models/domain.js";
+import { GuestCharge } from "../models/guests.js";
+import { CateringOrder, EventMenu, MealSchedule } from "../models/catering.js";
+import { SpeakerFee } from "../models/finance.js";
+import { PaymentOrder } from "../models/payments.js";
 import { Types } from "mongoose";
 import { AuditLog } from "../models/domain.js";
 import mongoose from "mongoose";
@@ -308,6 +312,216 @@ router.get("/settings", async (_req: AuthenticatedRequest, res) => {
     uploads: { provider: "local", enabled: true },
     queue: { enabled: Boolean(process.env.REDIS_URL) },
   } });
+});
+
+router.get("/operations/overview", async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const orgIdRaw = typeof req.query.organizationId === "string" ? req.query.organizationId : "";
+    const eventIdRaw = typeof req.query.eventId === "string" ? req.query.eventId : "";
+
+    const filter: Record<string, unknown> = {};
+    if (orgIdRaw && Types.ObjectId.isValid(orgIdRaw)) {
+      filter.organizationId = new Types.ObjectId(orgIdRaw);
+    }
+    if (eventIdRaw && Types.ObjectId.isValid(eventIdRaw)) {
+      filter.eventId = new Types.ObjectId(eventIdRaw);
+    }
+
+    const eventFilter: Record<string, unknown> = {};
+    if (filter.organizationId) eventFilter.organizationId = filter.organizationId;
+    if (filter.eventId) eventFilter._id = filter.eventId;
+
+    const [
+      organizations,
+      events,
+      programsCount,
+      speakersCount,
+      guests,
+      speakerFees,
+      cateringOrders,
+      mealSchedulesCount,
+      paidOrders,
+    ] = await Promise.all([
+      Organization.find({}).select("_id name status").sort({ name: 1 }).lean(),
+      Event.find(filter.organizationId ? { organizationId: filter.organizationId } : {})
+        .select("_id name organizationId status startsAt")
+        .sort({ startsAt: -1 })
+        .limit(200)
+        .lean(),
+      Program.countDocuments(filter),
+      Speaker.countDocuments(filter),
+      GuestCharge.find({ ...filter, isActive: true })
+        .select("totalDuePaise amountPaidPaise balanceDuePaise accompanyingPersons")
+        .lean(),
+      SpeakerFee.find(filter)
+        .select("totalAgreedPaise totalPaidPaise remainingPaise")
+        .lean(),
+      CateringOrder.find({ ...filter, isActive: true })
+        .select("totalCostPaise estimatedBudgetPaise advancePaidPaise remainingPaise")
+        .lean(),
+      MealSchedule.countDocuments({ ...filter, isActive: true }),
+      PaymentOrder.find({ ...filter, status: "PAID" })
+        .select("grossAmountPaise commissionPaise organizerPayablePaise")
+        .lean(),
+    ]);
+
+    const guestTotals = guests.reduce(
+      (acc, g) => {
+        acc.count += 1;
+        acc.headcount += 1 + (Number(g.accompanyingPersons) || 0);
+        acc.duePaise += Number(g.totalDuePaise) || 0;
+        acc.collectedPaise += Number(g.amountPaidPaise) || 0;
+        acc.balancePaise += Number(g.balanceDuePaise) || 0;
+        return acc;
+      },
+      { count: 0, headcount: 0, duePaise: 0, collectedPaise: 0, balancePaise: 0 },
+    );
+
+    const speakerTotals = speakerFees.reduce(
+      (acc, f) => {
+        acc.committedPaise += Number(f.totalAgreedPaise) || 0;
+        acc.paidPaise += Number(f.totalPaidPaise) || 0;
+        acc.outstandingPaise += Number(f.remainingPaise) || 0;
+        return acc;
+      },
+      { committedPaise: 0, paidPaise: 0, outstandingPaise: 0 },
+    );
+
+    const cateringTotals = cateringOrders.reduce(
+      (acc, c) => {
+        acc.orders += 1;
+        acc.estimatedPaise += Number(c.estimatedBudgetPaise) || 0;
+        acc.actualPaise += Number(c.totalCostPaise) || 0;
+        acc.paidPaise += Number(c.advancePaidPaise) || 0;
+        acc.outstandingPaise += Number(c.remainingPaise) || 0;
+        return acc;
+      },
+      { orders: 0, estimatedPaise: 0, actualPaise: 0, paidPaise: 0, outstandingPaise: 0 },
+    );
+
+    const paymentTotals = paidOrders.reduce(
+      (acc, o) => {
+        acc.grossTicketVolumePaise += Number(o.grossAmountPaise) || 0;
+        acc.platformCommissionPaise += Number(o.commissionPaise) || 0;
+        acc.organizerTicketPayablePaise += Number(o.organizerPayablePaise) || 0;
+        return acc;
+      },
+      { grossTicketVolumePaise: 0, platformCommissionPaise: 0, organizerTicketPayablePaise: 0 },
+    );
+
+    const organizerRevenueCollectedPaise =
+      guestTotals.collectedPaise + paymentTotals.organizerTicketPayablePaise;
+    const organizerExpensesPaidPaise =
+      speakerTotals.paidPaise + cateringTotals.paidPaise;
+    const organizerExpensesCommittedPaise =
+      speakerTotals.committedPaise + cateringTotals.actualPaise;
+
+    return res.json({
+      filters: {
+        organizationId: orgIdRaw || null,
+        eventId: eventIdRaw || null,
+      },
+      organizations,
+      events,
+      operations: {
+        programsCount,
+        speakersCount,
+        mealSchedulesCount,
+      },
+      guestTotals,
+      speakerTotals,
+      cateringTotals,
+      platformFinance: {
+        platformCommissionPaise: paymentTotals.platformCommissionPaise,
+        grossTicketVolumePaise: paymentTotals.grossTicketVolumePaise,
+      },
+      organizerFinance: {
+        revenueCollectedPaise: organizerRevenueCollectedPaise,
+        revenueOutstandingPaise: guestTotals.balancePaise,
+        expensesCommittedPaise: organizerExpensesCommittedPaise,
+        expensesPaidPaise: organizerExpensesPaidPaise,
+        expensesOutstandingPaise: Math.max(0, organizerExpensesCommittedPaise - organizerExpensesPaidPaise),
+        actualProfitPaise: organizerRevenueCollectedPaise - organizerExpensesPaidPaise,
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.get("/events/:eventId/details", async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const eventId = String(req.params.eventId);
+    if (!Types.ObjectId.isValid(eventId)) {
+      return res.status(404).json({ error: "Event not found" });
+    }
+    const event = await Event.findById(eventId).lean();
+    if (!event) return res.status(404).json({ error: "Event not found" });
+
+    const [
+      organization,
+      programs,
+      speakers,
+      speakerFees,
+      guests,
+      cateringOrders,
+      menuItems,
+      mealSchedules,
+      teamMembers,
+      tasks,
+      expenses,
+      resources,
+    ] = await Promise.all([
+      Organization.findById(event.organizationId).select("name slug status plan").lean(),
+      Program.find({ eventId: event._id }).sort({ startsAt: 1, order: 1 }).lean(),
+      Speaker.find({ eventId: event._id }).sort({ name: 1 }).lean(),
+      SpeakerFee.find({ eventId: event._id }).lean(),
+      GuestCharge.find({ eventId: event._id, isActive: true }).sort({ createdAt: -1 }).lean(),
+      CateringOrder.find({ eventId: event._id, isActive: true }).sort({ createdAt: -1 }).lean(),
+      EventMenu.find({ eventId: event._id, isActive: true }).sort({ category: 1 }).lean(),
+      MealSchedule.find({ eventId: event._id, isActive: true }).sort({ date: 1 }).lean(),
+      EventTeamMember.find({ eventId: event._id, isActive: true }).sort({ name: 1 }).lean(),
+      Task.find({ eventId: event._id }).sort({ createdAt: -1 }).lean(),
+      Expense.find({ eventId: event._id }).sort({ createdAt: -1 }).lean(),
+      EventResource.find({ eventId: event._id }).sort({ name: 1 }).lean(),
+    ]);
+
+    const guestTotals = guests.reduce(
+      (acc, g) => {
+        acc.count += 1;
+        acc.duePaise += Number(g.totalDuePaise) || 0;
+        acc.paidPaise += Number(g.amountPaidPaise) || 0;
+        acc.balancePaise += Number(g.balanceDuePaise) || 0;
+        return acc;
+      },
+      { count: 0, duePaise: 0, paidPaise: 0, balancePaise: 0 },
+    );
+
+    const expensesTotalMinor = expenses.reduce(
+      (sum, ex) => sum + (Number(ex.amountMinor) || 0),
+      0,
+    );
+
+    return res.json({
+      event,
+      organization,
+      programs,
+      speakers,
+      speakerFees,
+      guests,
+      guestTotals,
+      cateringOrders,
+      menuItems,
+      mealSchedules,
+      teamMembers,
+      tasks,
+      expenses,
+      expensesTotalMinor,
+      resources,
+    });
+  } catch (error) {
+    return next(error);
+  }
 });
 
 export default router;

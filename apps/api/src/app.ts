@@ -10,12 +10,17 @@ import uploadRoutes from "./routes/uploads.js";
 import platformRoutes from "./routes/platform.js";
 import organizationRoutes from "./routes/organizations.js";
 import operationsRoutes from "./routes/operations.js";
+import cateringRoutes from "./routes/catering.js";
+import guestRoutes from "./routes/guests.js";
+import programRoutes from "./routes/programs.js";
+import financeRoutes from "./routes/finance.js";
+import paymentRoutes from "./routes/payments.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
-  app.use(helmet());
+  app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
   app.use(
     cors({
       origin: process.env.WEB_ORIGIN ?? "http://localhost:3000",
@@ -50,6 +55,11 @@ export function createApp() {
   app.use("/api/v1/auth", authRoutes);
   app.use("/api/v1/events", eventRoutes);
   app.use("/api/v1/events", operationsRoutes);
+  app.use("/api/v1/events", cateringRoutes);
+  app.use("/api/v1/events", guestRoutes);
+  app.use("/api/v1/events", programRoutes);
+  app.use("/api/v1/events", financeRoutes);
+  app.use("/api/v1/payments", paymentRoutes);
   app.use("/api/v1/customers", customerRoutes);
   app.use("/api/v1/dashboard", dashboardRoutes);
   app.use("/api/v1/uploads", uploadRoutes);

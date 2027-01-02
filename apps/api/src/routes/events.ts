@@ -222,14 +222,14 @@ router.get("/public/:slug", async (req, res, next) => {
       visibility: "PUBLIC",
     })
       .select(
-        "name slug description shortDescription category eventType bannerUrl thumbnailUrl startsAt endsAt timeZone venue address city locationUrl meetingUrl capacity registrationCount ticketCategories registrationFields registrationsEnabled registrationOpensAt registrationClosesAt approvalRequired terms cancellationPolicy maxTicketsPerUser",
+        "organizationId name slug description shortDescription category eventType bannerUrl thumbnailUrl startsAt endsAt timeZone venue address city locationUrl meetingUrl capacity registrationCount ticketCategories registrationFields registrationsEnabled registrationOpensAt registrationClosesAt approvalRequired terms cancellationPolicy maxTicketsPerUser",
       )
       .lean();
     if (!event) return res.status(404).json({ error: "Event not found" });
     const [organization, speakers, program] = await Promise.all([
       Organization.findById(event.organizationId).select("name logoUrl").lean(),
-      Speaker.find({ organizationId: event.organizationId, eventId: event._id, isPublished: { $ne: false } }).select("name role designation organization biography photoUrl socialLinks sessionTitle").sort({ name: 1 }).lean(),
-      Program.find({ organizationId: event.organizationId, eventId: event._id }).select("title description startsAt endsAt stage speakerIds order").sort({ startsAt: 1, order: 1 }).populate("speakerIds", "name designation photoUrl").lean(),
+      Speaker.find({ organizationId: event.organizationId, eventId: event._id, isPublished: { $ne: false } }).select("name role designation organization topics biography photoUrl socialLinks sessionTitle").sort({ name: 1 }).lean(),
+      Program.find({ organizationId: event.organizationId, eventId: event._id, isPublic: { $ne: false }, status: { $ne: "CANCELLED" } }).select("title category topic description startsAt endsAt venue stage status capacity speakerIds order").sort({ startsAt: 1, order: 1 }).populate("speakerIds", "name designation photoUrl").lean(),
     ]);
     const now = new Date();
     const registrationOpen =

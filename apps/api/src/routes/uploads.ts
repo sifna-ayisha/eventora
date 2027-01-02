@@ -11,6 +11,7 @@ import { fileStorage } from "../services/storage.js";
 import { FileAsset } from "../models/FileAsset.js";
 import { Event } from "../models/Event.js";
 import { Organization } from "../models/Organization.js";
+import { Speaker } from "../models/domain.js";
 
 const router = Router();
 const upload = multer({
@@ -49,12 +50,13 @@ router.get("/public", async (req, res, next) => {
   try {
     const asset = await FileAsset.findOne({ relativePath, mimeType: { $in: ["image/jpeg", "image/png", "image/webp"] } }).lean();
     if (!asset) return res.status(404).end();
-    const [event, organization] = await Promise.all([
+    const [event, organization, speaker] = await Promise.all([
       Event.exists({ organizationId: asset.organizationId, status: "PUBLISHED", visibility: "PUBLIC", $or: [{ bannerUrl: relativePath }, { thumbnailUrl: relativePath }] }),
       Organization.exists({ _id: asset.organizationId, status: "ACTIVE", $or: [{ logoUrl: relativePath }, { bannerUrl: relativePath }] }),
+      Speaker.exists({ organizationId: asset.organizationId, photoUrl: relativePath, isPublished: { $ne: false } }),
     ]);
     const orgHasPublicEvent = organization ? await Event.exists({ organizationId: asset.organizationId, status: "PUBLISHED", visibility: "PUBLIC" }) : false;
-    if (!event && !orgHasPublicEvent) return res.status(404).end();
+    if (!event && !orgHasPublicEvent && !speaker) return res.status(404).end();
     const absolutePath = await fileStorage.resolve(relativePath);
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");

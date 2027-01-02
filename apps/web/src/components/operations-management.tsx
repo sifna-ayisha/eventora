@@ -40,7 +40,22 @@ export function OperationsManagement({ eventId }: { eventId: string }) {
   // Forms
   const [sessionForm, setSessionForm] = useState({ title: "", stage: "", startsAt: "", endsAt: "" });
   const [teamForm, setTeamForm] = useState({ name: "", email: "", role: "COORDINATOR" });
-  const [taskForm, setTaskForm] = useState({ title: "", priority: "MEDIUM" });
+  const [taskForm, setTaskForm] = useState({
+    title: "",
+    description: "",
+    category: "Venue & Logistics",
+    assignedName: "",
+    priority: "MEDIUM",
+    status: "TODO",
+    startDate: "",
+    dueAt: "",
+    estimatedBudget: "",
+    progress: "0",
+    notes: "",
+  });
+  const [taskSearch, setTaskSearch] = useState("");
+  const [taskStatusFilter, setTaskStatusFilter] = useState("");
+  const [taskPriorityFilter, setTaskPriorityFilter] = useState("");
   const [expenseForm, setExpenseForm] = useState({ title: "", category: "Venue", amount: "" });
   const [resourceForm, setResourceForm] = useState({ name: "", category: "EQUIPMENT", quantity: "1" });
 
@@ -121,7 +136,19 @@ export function OperationsManagement({ eventId }: { eventId: string }) {
         method: "POST",
         body: JSON.stringify(taskForm),
       });
-      setTaskForm({ title: "", priority: "MEDIUM" });
+      setTaskForm({
+        title: "",
+        description: "",
+        category: "Venue & Logistics",
+        assignedName: "",
+        priority: "MEDIUM",
+        status: "TODO",
+        startDate: "",
+        dueAt: "",
+        estimatedBudget: "",
+        progress: "0",
+        notes: "",
+      });
       setNotice("Task created");
       await loadAll();
     } catch (cause) {
@@ -243,9 +270,17 @@ export function OperationsManagement({ eventId }: { eventId: string }) {
       {error && <ErrorPanel message={error} retry={() => void loadAll()} />}
 
       {subTab === "sessions" && (
-        <section className="phase3-panel" style={{ display: "grid", gap: 14 }}>
+        <section className="phase3-panel" style={{ display: "grid", gap: 16, padding: 24 }}>
           <h3 style={{ margin: 0 }}>Agenda &amp; Sessions</h3>
-          <form onSubmit={addSession} style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+          <form
+            onSubmit={addSession}
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gap: 12,
+              alignItems: "center",
+            }}
+          >
             <input
               required
               placeholder="Session title"
@@ -312,9 +347,31 @@ export function OperationsManagement({ eventId }: { eventId: string }) {
       )}
 
       {subTab === "team" && (
-        <section className="phase3-panel" style={{ display: "grid", gap: 14 }}>
-          <h3 style={{ margin: 0 }}>Event Staff &amp; Team</h3>
-          <form onSubmit={addTeamMember} style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+        <section className="phase3-panel" style={{ display: "grid", gap: 18, padding: 24 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: 20 }}>Event Staff &amp; Team</h3>
+              <p style={{ margin: "4px 0 0", fontSize: 14, color: "#776f70" }}>
+                Assign event managers, coordinators, volunteers, and check-in staff.
+              </p>
+            </div>
+            <span style={{ fontSize: 13, fontWeight: 600, padding: "4px 12px", borderRadius: 999, background: "rgba(15, 23, 42, 0.06)" }}>
+              {team.length} member{team.length === 1 ? "" : "s"}
+            </span>
+          </div>
+          <form
+            onSubmit={addTeamMember}
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gap: 12,
+              padding: 18,
+              borderRadius: 12,
+              border: "1px solid rgba(0,0,0,0.08)",
+              background: "rgba(0,0,0,0.015)",
+              alignItems: "center",
+            }}
+          >
             <input
               required
               placeholder="Full name"
@@ -377,30 +434,223 @@ export function OperationsManagement({ eventId }: { eventId: string }) {
       )}
 
       {subTab === "tasks" && (
-        <section className="phase3-panel" style={{ display: "grid", gap: 14 }}>
-          <h3 style={{ margin: 0 }}>Tasks &amp; Workflow</h3>
-          <form onSubmit={addTask} style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-            <input
-              required
-              placeholder="Task title"
-              value={taskForm.title}
-              onChange={(e) => setTaskForm({ ...taskForm, title: e.target.value })}
-              className="phase3-input"
-            />
-            <select
-              value={taskForm.priority}
-              onChange={(e) => setTaskForm({ ...taskForm, priority: e.target.value })}
-              className="phase3-select"
-            >
-              <option value="LOW">Low</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="HIGH">High</option>
-            </select>
+        <section className="phase3-panel" style={{ display: "grid", gap: 18, padding: 24 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: 20 }}>Tasks &amp; Workflow</h3>
+              <p style={{ margin: "4px 0 0", fontSize: 14, color: "#776f70" }}>Plan tasks, assign priorities, and track completion.</p>
+            </div>
+            <span style={{ fontSize: 13, fontWeight: 600, padding: "4px 12px", borderRadius: 999, background: "rgba(15, 23, 42, 0.06)" }}>
+              {tasks.filter((t) => t.status === "COMPLETED").length}/{tasks.length} completed
+            </span>
+          </div>
+          <form
+            onSubmit={addTask}
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gap: 12,
+              padding: 18,
+              borderRadius: 12,
+              border: "1px solid rgba(0,0,0,0.08)",
+              background: "rgba(0,0,0,0.015)",
+              alignItems: "center",
+            }}
+          >
+            <label className="phase3-field" style={{ gridColumn: "1 / -1" }}>
+              Task title *
+              <input
+                required
+                placeholder="e.g. Confirm stage lighting setup"
+                value={taskForm.title}
+                onChange={(e) => setTaskForm({ ...taskForm, title: e.target.value })}
+                className="phase3-input"
+                style={{ width: "100%", fontSize: 15, padding: "11px 14px" }}
+              />
+            </label>
+            <label className="phase3-field" style={{ gridColumn: "1 / -1" }}>
+              Description
+              <textarea
+                rows={2}
+                placeholder="Task details and requirements"
+                value={taskForm.description}
+                onChange={(e) => setTaskForm({ ...taskForm, description: e.target.value })}
+                style={{ width: "100%", padding: "10px 14px", borderRadius: 10, border: "1px solid rgba(0,0,0,0.14)" }}
+              />
+            </label>
+            <label className="phase3-field">
+              Category
+              <select
+                value={taskForm.category}
+                onChange={(e) => setTaskForm({ ...taskForm, category: e.target.value })}
+                className="phase3-select"
+              >
+                {[
+                  "Venue & Logistics",
+                  "Program & Schedule",
+                  "Speakers & Performers",
+                  "Guest Management",
+                  "Ticketing & Registration",
+                  "Catering",
+                  "Vendors",
+                  "Marketing & Promotion",
+                  "Finance",
+                  "Staff & Volunteers",
+                  "Decoration",
+                  "Technical & Equipment",
+                  "Documentation",
+                  "Other",
+                ].map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
+            </label>
+            <label className="phase3-field">
+              Assigned to
+              <select
+                value={taskForm.assignedName}
+                onChange={(e) => setTaskForm({ ...taskForm, assignedName: e.target.value })}
+                className="phase3-select"
+              >
+                <option value="">Unassigned</option>
+                {team.map((m) => (
+                  <option key={m._id} value={m.name}>{m.name}</option>
+                ))}
+              </select>
+            </label>
+            <label className="phase3-field">
+              Priority
+              <select
+                value={taskForm.priority}
+                onChange={(e) => setTaskForm({ ...taskForm, priority: e.target.value })}
+                className="phase3-select"
+              >
+                <option value="LOW">Low</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="HIGH">High</option>
+                <option value="URGENT">Urgent</option>
+              </select>
+            </label>
+            <label className="phase3-field">
+              Status
+              <select
+                value={taskForm.status}
+                onChange={(e) => setTaskForm({ ...taskForm, status: e.target.value })}
+                className="phase3-select"
+              >
+                <option value="TODO">To Do</option>
+                <option value="IN_PROGRESS">In Progress</option>
+                <option value="IN_REVIEW">In Review</option>
+                <option value="COMPLETED">Completed</option>
+                <option value="BLOCKED">Blocked</option>
+              </select>
+            </label>
+            <label className="phase3-field">
+              Start date
+              <input
+                type="date"
+                value={taskForm.startDate}
+                onChange={(e) => setTaskForm({ ...taskForm, startDate: e.target.value })}
+                className="phase3-input"
+              />
+            </label>
+            <label className="phase3-field">
+              Due date *
+              <input
+                required
+                type="date"
+                value={taskForm.dueAt}
+                onChange={(e) => setTaskForm({ ...taskForm, dueAt: e.target.value })}
+                className="phase3-input"
+              />
+            </label>
+            <label className="phase3-field">
+              Estimated budget (₹)
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="0.00"
+                value={taskForm.estimatedBudget}
+                onChange={(e) => setTaskForm({ ...taskForm, estimatedBudget: e.target.value })}
+                className="phase3-input"
+              />
+            </label>
+            <label className="phase3-field">
+              Progress (%)
+              <input
+                type="number"
+                min="0"
+                max="100"
+                value={taskForm.progress}
+                onChange={(e) => setTaskForm({ ...taskForm, progress: e.target.value })}
+                className="phase3-input"
+              />
+            </label>
+            <label className="phase3-field" style={{ gridColumn: "1 / -1" }}>
+              Notes
+              <textarea
+                rows={2}
+                placeholder="Optional internal notes"
+                value={taskForm.notes}
+                onChange={(e) => setTaskForm({ ...taskForm, notes: e.target.value })}
+                style={{ width: "100%", padding: "10px 14px", borderRadius: 10, border: "1px solid rgba(0,0,0,0.14)" }}
+              />
+            </label>
             <button type="submit" className="phase3-button phase3-button-primary">
               <Plus size={14} /> Add task
             </button>
           </form>
-          {tasks.map((t) => (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+            <input
+              placeholder="Search tasks..."
+              value={taskSearch}
+              onChange={(e) => setTaskSearch(e.target.value)}
+              className="phase3-input"
+              style={{ flex: "1 1 220px", minWidth: 180 }}
+            />
+            <select
+              value={taskStatusFilter}
+              onChange={(e) => setTaskStatusFilter(e.target.value)}
+              className="phase3-select"
+              aria-label="Filter tasks by status"
+            >
+              <option value="">All Status</option>
+              <option value="TODO">To Do</option>
+              <option value="IN_PROGRESS">In Progress</option>
+              <option value="IN_REVIEW">In Review</option>
+              <option value="COMPLETED">Completed</option>
+              <option value="BLOCKED">Blocked</option>
+              <option value="CANCELLED">Cancelled</option>
+            </select>
+            <select
+              value={taskPriorityFilter}
+              onChange={(e) => setTaskPriorityFilter(e.target.value)}
+              className="phase3-select"
+              aria-label="Filter tasks by priority"
+            >
+              <option value="">All Priorities</option>
+              <option value="LOW">Low</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="HIGH">High</option>
+              <option value="URGENT">Urgent</option>
+            </select>
+            <button
+              type="button"
+              className="phase3-button phase3-button-secondary"
+              onClick={() => downloadCsv("tasks-report.csv", tasks)}
+            >
+              <Download size={14} /> Export CSV
+            </button>
+          </div>
+          {tasks
+            .filter((t) => {
+              if (taskStatusFilter && t.status !== taskStatusFilter) return false;
+              if (taskPriorityFilter && t.priority !== taskPriorityFilter) return false;
+              if (taskSearch.trim() && !t.title.toLowerCase().includes(taskSearch.trim().toLowerCase())) return false;
+              return true;
+            })
+            .map((t) => (
             <div
               key={t._id}
               style={{
@@ -431,12 +681,27 @@ export function OperationsManagement({ eventId }: { eventId: string }) {
       )}
 
       {subTab === "expenses" && (
-        <section className="phase3-panel" style={{ display: "grid", gap: 14 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h3 style={{ margin: 0 }}>Budget &amp; Expenses</h3>
-            <strong>Total Spent: ₹{totalSpent.toLocaleString("en-IN")}</strong>
+        <section className="phase3-panel" style={{ display: "grid", gap: 18, padding: 24 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: 20 }}>Budget &amp; Expenses</h3>
+              <p style={{ margin: "4px 0 0", fontSize: 14, color: "#776f70" }}>Track event expenses and payment statuses.</p>
+            </div>
+            <strong style={{ fontSize: 16 }}>Total Spent: ₹{totalSpent.toLocaleString("en-IN")}</strong>
           </div>
-          <form onSubmit={addExpense} style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+          <form
+            onSubmit={addExpense}
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gap: 12,
+              padding: 18,
+              borderRadius: 12,
+              border: "1px solid rgba(0,0,0,0.08)",
+              background: "rgba(0,0,0,0.015)",
+              alignItems: "center",
+            }}
+          >
             <input
               required
               placeholder="Expense title"
@@ -492,7 +757,8 @@ export function OperationsManagement({ eventId }: { eventId: string }) {
               >
                 <option value="PENDING">PENDING</option>
                 <option value="PAID">PAID</option>
-                <option value="REJECTED">REJECTED</option>
+                <option value="REIMBURSED">REIMBURSED</option>
+                <option value="VOID">VOID</option>
               </select>
             </div>
           ))}
@@ -500,9 +766,24 @@ export function OperationsManagement({ eventId }: { eventId: string }) {
       )}
 
       {subTab === "resources" && (
-        <section className="phase3-panel" style={{ display: "grid", gap: 14 }}>
-          <h3 style={{ margin: 0 }}>Venue &amp; Resources</h3>
-          <form onSubmit={addResource} style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+        <section className="phase3-panel" style={{ display: "grid", gap: 18, padding: 24 }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: 20 }}>Venue &amp; Resources</h3>
+            <p style={{ margin: "4px 0 0", fontSize: 14, color: "#776f70" }}>Manage AV equipment, microphones, projectors, and furniture.</p>
+          </div>
+          <form
+            onSubmit={addResource}
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gap: 12,
+              padding: 18,
+              borderRadius: 12,
+              border: "1px solid rgba(0,0,0,0.08)",
+              background: "rgba(0,0,0,0.015)",
+              alignItems: "center",
+            }}
+          >
             <input
               required
               placeholder="Resource name"
@@ -556,8 +837,11 @@ export function OperationsManagement({ eventId }: { eventId: string }) {
       )}
 
       {subTab === "reports" && report && (
-        <section className="phase3-panel" style={{ display: "grid", gap: 16 }}>
-          <h3 style={{ margin: 0 }}>Operational Reports</h3>
+        <section className="phase3-panel" style={{ display: "grid", gap: 20, padding: 24 }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: 20 }}>Operational Reports</h3>
+            <p style={{ margin: "4px 0 0", fontSize: 14, color: "#776f70" }}>Live event summary and CSV exports.</p>
+          </div>
           <div className="phase3-detail-stats">
             <article className="phase3-detail-stat">
               <span>Speakers</span>

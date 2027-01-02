@@ -1,11 +1,24 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { Globe, Mail, Pencil, Phone, Plus, Search, Trash2, UserCheck, X } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { Globe, Mail, Pencil, Phone, Plus, Search, Trash2, Upload, UserCheck, X } from "lucide-react";
+import { API_BASE, apiFetch, privateMediaUrl } from "@/lib/api";
 import { EmptyPanel, ErrorPanel, LoadingPanel } from "@/components/portal-shell";
 
-type SpeakerRole = "SPEAKER" | "PERFORMER" | "ARTIST" | "TRAINER" | "PANELIST";
+type SpeakerRole =
+  | "SPEAKER"
+  | "PERFORMER"
+  | "ARTIST"
+  | "TRAINER"
+  | "PANELIST"
+  | "HOST"
+  | "MODERATOR"
+  | "CHIEF_GUEST"
+  | "DJ"
+  | "SINGER"
+  | "DANCER"
+  | "JUDGE"
+  | "OTHER";
 
 type Speaker = {
   _id: string;
@@ -13,6 +26,7 @@ type Speaker = {
   role?: SpeakerRole;
   designation?: string;
   organization?: string;
+  topics?: string[];
   biography?: string;
   email?: string;
   phone?: string;
@@ -26,12 +40,12 @@ const emptyForm = {
   role: "SPEAKER" as SpeakerRole,
   designation: "",
   organization: "",
+  topics: "",
   biography: "",
   email: "",
   phone: "",
   photoUrl: "",
   linkedin: "",
-  twitter: "",
   website: "",
   isPublished: true,
 };
@@ -46,7 +60,42 @@ export function SpeakerManagement({ eventId }: { eventId: string }) {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [form, setForm] = useState(emptyForm);
+
+  async function uploadPhoto(file: File) {
+    setError("");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setError("Choose a JPG, PNG, or WebP image.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setError("Images must be 10 MB or smaller.");
+      return;
+    }
+    setUploadingPhoto(true);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const response = await fetch(`${API_BASE}/uploads/speaker-photos`, {
+        method: "POST",
+        credentials: "include",
+        body,
+      });
+      const result = (await response.json().catch(() => null)) as {
+        file?: { relativePath: string };
+        error?: string;
+      } | null;
+      if (!response.ok || !result?.file) {
+        throw new Error(result?.error || "Photo upload failed");
+      }
+      setForm((current) => ({ ...current, photoUrl: result.file!.relativePath }));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Photo upload failed");
+    } finally {
+      setUploadingPhoto(false);
+    }
+  }
 
   const load = useCallback(async () => {
     setError("");
@@ -89,12 +138,12 @@ export function SpeakerManagement({ eventId }: { eventId: string }) {
       role: (s.role as SpeakerRole) || "SPEAKER",
       designation: s.designation || "",
       organization: s.organization || "",
+      topics: (s.topics || []).join(", "),
       biography: s.biography || "",
       email: s.email || "",
       phone: s.phone || "",
       photoUrl: s.photoUrl || "",
       linkedin: s.socialLinks?.linkedin || "",
-      twitter: s.socialLinks?.twitter || "",
       website: s.socialLinks?.website || "",
       isPublished: s.isPublished !== false,
     });
@@ -113,13 +162,16 @@ export function SpeakerManagement({ eventId }: { eventId: string }) {
       role: form.role,
       designation: form.designation.trim(),
       organization: form.organization.trim(),
+      topics: form.topics
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean),
       biography: form.biography.trim(),
       email: form.email.trim(),
       phone: form.phone.trim(),
       photoUrl: form.photoUrl.trim(),
       socialLinks: {
         linkedin: form.linkedin.trim(),
-        twitter: form.twitter.trim(),
         website: form.website.trim(),
       },
       isPublished: form.isPublished,
@@ -306,14 +358,42 @@ export function SpeakerManagement({ eventId }: { eventId: string }) {
                 placeholder="+91 98765 43210"
               />
             </label>
-            <label className="phase3-field">
-              <span>Photo URL</span>
-              <input
-                value={form.photoUrl}
-                onChange={(e) => setForm({ ...form, photoUrl: e.target.value })}
-                placeholder="https://..."
-              />
-            </label>
+            <div className="phase3-field" style={{ display: "grid", gap: 8 }}>
+              <span>Profile Photo (optional)</span>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                {form.photoUrl && (
+                  <img
+                    crossOrigin="use-credentials"
+                    src={privateMediaUrl(form.photoUrl)}
+                    alt="Speaker preview"
+                    style={{ width: 52, height: 52, borderRadius: 999, objectFit: "cover", border: "1px solid rgba(0,0,0,0.12)" }}
+                  />
+                )}
+                <label className="phase3-button phase3-button-secondary phase3-file-button" style={{ cursor: "pointer" }}>
+                  <Upload size={14} /> {uploadingPhoto ? "Uploading…" : form.photoUrl ? "Replace photo" : "Upload photo"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    disabled={uploadingPhoto}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void uploadPhoto(file);
+                      e.currentTarget.value = "";
+                    }}
+                  />
+                </label>
+                {form.photoUrl && (
+                  <button
+                    type="button"
+                    className="phase3-text-action"
+                    onClick={() => setForm((current) => ({ ...current, photoUrl: "" }))}
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              <small style={{ color: "#64748b" }}>JPG, PNG, or WebP up to 10 MB.</small>
+            </div>
             <label className="phase3-field">
               <span>LinkedIn URL</span>
               <input
@@ -323,11 +403,11 @@ export function SpeakerManagement({ eventId }: { eventId: string }) {
               />
             </label>
             <label className="phase3-field">
-              <span>Twitter / X URL</span>
+              <span>Session Topics (comma-separated)</span>
               <input
-                value={form.twitter}
-                onChange={(e) => setForm({ ...form, twitter: e.target.value })}
-                placeholder="https://x.com/..."
+                value={form.topics}
+                onChange={(e) => setForm({ ...form, topics: e.target.value })}
+                placeholder="AI, Product Strategy, Keynote"
               />
             </label>
             <label className="phase3-field">
@@ -396,7 +476,8 @@ export function SpeakerManagement({ eventId }: { eventId: string }) {
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 {s.photoUrl ? (
                   <img
-                    src={s.photoUrl}
+                    crossOrigin="use-credentials"
+                    src={privateMediaUrl(s.photoUrl)}
                     alt={s.name}
                     style={{
                       width: 48,

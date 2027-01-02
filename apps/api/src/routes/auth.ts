@@ -58,7 +58,7 @@ function setSessionCookie(res: Response, token: string) {
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: 15 * 60 * 1000,
+    maxAge: 24 * 60 * 60 * 1000,
   });
 }
 
@@ -66,7 +66,7 @@ function issueToken(user: { _id: unknown; role: string }) {
   return jwt.sign({ role: user.role }, process.env.JWT_SECRET!, {
     subject: String(user._id),
     expiresIn: (process.env.JWT_EXPIRES_IN ??
-      "15m") as jwt.SignOptions["expiresIn"],
+      "24h") as jwt.SignOptions["expiresIn"],
     issuer: "eventora-api",
     audience: "eventora-web",
   });

@@ -1,16 +1,18 @@
 type ExotelOtpInput = { phone: string; code: string };
 
-function required(name: string) {
-  const value = process.env[name]?.trim();
-  if (!value) throw new Error(`Missing Exotel configuration: ${name}`);
-  return value;
+function requiredAny(...names: string[]) {
+  for (const name of names) {
+    const value = process.env[name]?.trim();
+    if (value) return value;
+  }
+  throw new Error(`Missing Exotel configuration: ${names[0]}`);
 }
 
 export async function sendCustomerOtp({ phone, code }: ExotelOtpInput) {
-  const apiKey = required("EXOTEL_API_KEY");
-  const apiToken = required("EXOTEL_API_TOKEN");
-  const accountSid = required("EXOTEL_ACCOUNT_SID");
-  const sender = required("EXOTEL_FROM");
+  const apiKey = requiredAny("EXOTEL_API_KEY");
+  const apiToken = requiredAny("EXOTEL_API_TOKEN");
+  const accountSid = requiredAny("EXOTEL_ACCOUNT_SID", "EXOTEL_SID");
+  const sender = requiredAny("EXOTEL_FROM", "EXOTEL_SENDER_ID");
   const baseUrl = (process.env.EXOTEL_BASE_URL || "https://api.in.exotel.com")
     .trim()
     .replace(/\/$/, "");
@@ -29,7 +31,10 @@ export async function sendCustomerOtp({ phone, code }: ExotelOtpInput) {
     Priority: "high",
   });
   const entityId = process.env.EXOTEL_DLT_ENTITY_ID?.trim();
-  const templateId = process.env.EXOTEL_DLT_TEMPLATE_ID?.trim();
+  const templateId = (
+    process.env.EXOTEL_DLT_TEMPLATE_ID ||
+    process.env.EXOTEL_OTP_TEMPLATE_ID
+  )?.trim();
   if (entityId) body.set("DltEntityId", entityId);
   if (templateId) body.set("DltTemplateId", templateId);
 
